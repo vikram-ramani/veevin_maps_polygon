@@ -1358,4 +1358,39 @@ void main() {
     expect(unPoly[11].lat, equals(3.0));
     expect(unPoly[11].lng, equals(0.0));
   });
+
+  test('polygon union same', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: 0.0, lng: 10.0),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: 0.0, lng: 10.0),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonUnion();
+    binary.pUnPolygons[0].getPolygonLatLng();
+    var unPoly = binary.pUnPolygons[0].pointsLatLng;
+    print(unPoly);
+
+    expect(unPoly.length, equals(4));
+
+    expect(unPoly[0].lat, equals(0.0));
+    expect(unPoly[0].lng, equals(0.0));
+
+    expect(unPoly[1].lat, equals(10.0));
+    expect(unPoly[1].lng, equals(0.0));
+
+    expect(unPoly[2].lat, equals(10.0));
+    expect(unPoly[2].lng, equals(10.0));
+
+    expect(unPoly[3].lat, equals(0.0));
+    expect(unPoly[3].lng, equals(10.0));
+  });
 }
