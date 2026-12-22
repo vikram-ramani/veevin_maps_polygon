@@ -93,7 +93,15 @@ class VPolBinary {
           <({double lat, double lng})>[
             start,
             for (final intersection in edge.iPoints)
-              if (intersection.isInside)
+              if (intersection.isInside &&
+                  !VPoint.samePoint((
+                    lat: intersection.lat,
+                    lng: intersection.lng,
+                  ), start) &&
+                  !VPoint.samePoint((
+                    lat: intersection.lat,
+                    lng: intersection.lng,
+                  ), end))
                 (lat: intersection.lat, lng: intersection.lng),
             end,
           ]..sort(

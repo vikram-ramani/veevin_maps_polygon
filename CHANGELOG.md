@@ -27,3 +27,7 @@ Fixed precision bug. Refactoring.
 
 Added bug fix for shared edges in polygon union and difference operations. 
 Interface for a function isPointInsideOrOnEdgePolygonVV changes to return int from bool.
+
+## 2.0.1
+
+Bug fix - binary operations of difference and union- when intersection points are same as the edges in, to return edge points. Floating point approximation.

@@ -1434,4 +1434,82 @@ void main() {
     expect(unPoly[5].lat, equals(0.0));
     expect(unPoly[5].lng, equals(10.0));
   });
+
+  test('polygon union same - 2', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.377551318702906, lng: -100.11824141857844),
+      (lat: 0.46646453278565, lng: -100.11824141857844),
+      (lat: 0.46646453278565, lng: -100.0499040412686),
+      (lat: 0.377551318702906, lng: -100.0499040412686),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: 0.377551318702906, lng: -100.11824141857844),
+      (lat: 0.46646453278565, lng: -100.11824141857844),
+      (lat: 0.46646453278565, lng: -100.0499040412686),
+      (lat: 0.377551318702906, lng: -100.0499040412686),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonUnion();
+    binary.pUnPolygons[0].getPolygonLatLng();
+    var unPoly = binary.pUnPolygons[0].pointsLatLng;
+    print(unPoly);
+
+    expect(unPoly.length, equals(4));
+    expect(
+      unPoly[0],
+      equals((lat: 0.377551318702906, lng: -100.11824141857844)),
+    );
+    expect(
+      unPoly[1],
+      equals((lat: 0.46646453278565, lng: -100.11824141857844)),
+    );
+    expect(unPoly[2], equals((lat: 0.46646453278565, lng: -100.0499040412686)));
+    expect(
+      unPoly[3],
+      equals((lat: 0.377551318702906, lng: -100.0499040412686)),
+    );
+  });
+
+  test(
+    'polygon differnce same - 2 - order of points is different in the output',
+    () {
+      List<({double lat, double lng})> polygonOriginal = [
+        (lat: 0.377551318702906, lng: -100.11824141857844),
+        (lat: 0.46646453278565, lng: -100.11824141857844),
+        (lat: 0.46646453278565, lng: -100.0499040412686),
+        (lat: 0.377551318702906, lng: -100.0499040412686),
+      ];
+      List<({double lat, double lng})> polygonNew = [
+        (lat: 0.377551318702906, lng: -100.11824141857844),
+        (lat: 0.46646453278565, lng: -100.11824141857844),
+        (lat: 0.46646453278565, lng: -100.0499040412686),
+        (lat: 0.377551318702906, lng: -100.0499040412686),
+      ];
+
+      VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+      binary.polygonDifference();
+      binary.pDiffPolygons[0].getPolygonLatLng();
+      var unPoly = binary.pDiffPolygons[0].pointsLatLng;
+      print(unPoly);
+
+      expect(unPoly.length, equals(4));
+      expect(
+        unPoly[1],
+        equals((lat: 0.377551318702906, lng: -100.11824141857844)),
+      );
+      expect(
+        unPoly[0],
+        equals((lat: 0.46646453278565, lng: -100.11824141857844)),
+      );
+      expect(
+        unPoly[3],
+        equals((lat: 0.46646453278565, lng: -100.0499040412686)),
+      );
+      expect(
+        unPoly[2],
+        equals((lat: 0.377551318702906, lng: -100.0499040412686)),
+      );
+    },
+  );
 }
