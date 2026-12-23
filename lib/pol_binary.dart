@@ -133,7 +133,8 @@ class VPolBinary {
         final isInside = other.isPointInsideOrOnEdgePolygonVV(midpoint);
 
         if (keepInside) {
-          if (isInside != 1) {
+          if (isInside == -1) {
+            // !=1
             continue;
           }
         } else {
