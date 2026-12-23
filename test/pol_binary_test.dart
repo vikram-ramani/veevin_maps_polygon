@@ -1489,7 +1489,11 @@ void main() {
 
       VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
       binary.polygonDifference();
-
+      /*
+      binary.pDiffPolygons[0].getPolygonLatLng();
+      var dPoly = binary.pDiffPolygons[0].pointsLatLng;
+      print(dPoly);
+      */
       expect(binary.pDiffPolygons, isEmpty);
       //binary.pDiffPolygons[0].getPolygonLatLng();
       //print(binary.pDiffPolygons[0].pointsLatLng);
