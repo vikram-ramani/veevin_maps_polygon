@@ -256,4 +256,26 @@ class VPolygon {
     }
     return false;
   }
+
+  bool containsSegmentInsideEdge(VPolBoundSeg seg) {
+    for (int i = 0; i < points.length; i++) {
+      var pointStart = points[i];
+      var pointEnd = points[(i + 1) >= points.length ? 0 : i + 1];
+
+      int val1 = isPointInsidePolygonEdge(
+        (lat: seg.start.lat, lng: seg.start.lng),
+        (lat: pointStart.lat, lng: pointStart.lng),
+        (lat: pointEnd.lat, lng: pointEnd.lng),
+      );
+      int val2 = isPointInsidePolygonEdge(
+        (lat: seg.end.lat, lng: seg.end.lng),
+        (lat: pointStart.lat, lng: pointStart.lng),
+        (lat: pointEnd.lat, lng: pointEnd.lng),
+      );
+      if (val1 == 0 && val2 == 0) {
+        return true;
+      }
+    }
+    return false;
+  }
 }

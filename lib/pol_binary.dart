@@ -94,15 +94,17 @@ class VPolBinary {
     }
     try {
       List<VPolygon> pDiffPolygonOther = [];
+
       pDiffPolygonOther = traceBoundaryRings(
         otherSegments,
         operation: 'difference',
       );
-      if (error) {
-        for (var polygon in pDiffPolygonOther) {
-          removeSegments(otherSegments, polygon);
+      for (var polygon in pDiffPolygonOther) {
+        if (error) {
+          removePolygonSegments(otherSegments, polygon);
         }
       }
+      removeInsideEdgeSegments(otherSegments, pA);
 
       // to remove the segments in pDiffPolygonOther polygons from otherSegments
     } catch (e) {
@@ -123,10 +125,25 @@ class VPolBinary {
     pDiff = pDiffPolygons.isEmpty ? VPolygon() : pDiffPolygons.first;
   }
 
-  void removeSegments(List<VPolBoundSeg> otherSegments, VPolygon polygon) {
+  void removePolygonSegments(
+    List<VPolBoundSeg> otherSegments,
+    VPolygon polygon,
+  ) {
     List<VPolBoundSeg> newList = [...otherSegments];
     for (var seg in newList) {
       if (polygon.containsSegment(seg)) {
+        otherSegments.remove(seg);
+      }
+    }
+  }
+
+  void removeInsideEdgeSegments(
+    List<VPolBoundSeg> otherSegments,
+    VPolygon polygon,
+  ) {
+    List<VPolBoundSeg> newList = [...otherSegments];
+    for (var seg in newList) {
+      if (polygon.containsSegmentInsideEdge(seg)) {
         otherSegments.remove(seg);
       }
     }
