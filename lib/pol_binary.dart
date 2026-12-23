@@ -1,6 +1,5 @@
 import 'package:veevin_maps_polygon/point.dart';
 import 'package:veevin_maps_polygon/pol_bound_seg.dart';
-import 'package:veevin_maps_polygon/pol_edge.dart';
 import 'package:veevin_maps_polygon/pol_int_point.dart';
 import 'package:veevin_maps_polygon/pol_point.dart';
 import 'package:veevin_maps_polygon/polygon.dart';
@@ -80,18 +79,14 @@ class VPolBinary {
       if (polygonMain.isEmpty) {
         error = true;
       }
-      // to remove the segments in pDiffPolygonOther polygons from otherSegments
     } catch (e) {
       error = false;
     }
 
     final otherSegments = <VPolBoundSeg>[
       ...getBoundarySegments(pB, pA, keepInside: true, reverse: true),
-    ]; // causing bug for test case
-    print('diff before remove');
-    for (var seg in otherSegments) {
-      seg.printValue();
-    }
+    ];
+
     try {
       List<VPolygon> pDiffPolygonOther = [];
 
@@ -105,15 +100,8 @@ class VPolBinary {
         }
       }
       removeInsideEdgeSegments(otherSegments, pA);
-
-      // to remove the segments in pDiffPolygonOther polygons from otherSegments
     } catch (e) {
-      print("error 1");
-    }
-
-    print('diff after remove');
-    for (var seg in otherSegments) {
-      seg.printValue();
+      error = error;
     }
 
     final segments = <VPolBoundSeg>[...mainSegments, ...otherSegments];

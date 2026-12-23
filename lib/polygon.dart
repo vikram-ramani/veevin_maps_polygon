@@ -246,7 +246,7 @@ class VPolygon {
 
   bool containsSegment(VPolBoundSeg seg) {
     for (int i = 0; i < points.length; i++) {
-      final polySeg = new VPolBoundSeg(
+      final polySeg = VPolBoundSeg(
         points[i],
         points[(i + 1) >= points.length ? 0 : i + 1],
       );
