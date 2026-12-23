@@ -41,3 +41,7 @@ Bug fixed. Added new tests.
 ## 2.1.1
 
 Removed some unnecessary code. Performance improvement.
+
+## 2.1.2
+
+Bug fix, streamlined polygon difference in binary operations. Tests fixed.
