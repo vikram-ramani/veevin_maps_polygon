@@ -37,3 +37,7 @@ Bug fix - binary operations of difference and union- when intersection points ar
 Added methods to check equality and convert between VPolBoundSeg and VPolEdge. Added additional methods. 
 
 Bug fixed. Added new tests.
+
+## 2.1.1
+
+Removed some unnecessary code. Performance improvement.
