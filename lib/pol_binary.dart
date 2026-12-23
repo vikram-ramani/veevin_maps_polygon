@@ -1,5 +1,6 @@
 import 'package:veevin_maps_polygon/point.dart';
 import 'package:veevin_maps_polygon/pol_bound_seg.dart';
+import 'package:veevin_maps_polygon/pol_edge.dart';
 import 'package:veevin_maps_polygon/pol_int_point.dart';
 import 'package:veevin_maps_polygon/pol_point.dart';
 import 'package:veevin_maps_polygon/polygon.dart';
@@ -64,39 +65,72 @@ class VPolBinary {
   //pA -pB
   // get difference polygon
   void polygonDifference() {
-    final otherSegments = <VPolBoundSeg>[
-      ...getBoundarySegments(pB, pA, keepInside: true, reverse: true),
-    ];
-
-    List<VPolygon> pDiffPolygonOther = [];
-    try {
-      pDiffPolygonOther = traceBoundaryRings(
-        otherSegments,
-        operation: 'difference',
-      );
-      for (var polygon in pDiffPolygonOther) {
-        removeSegments(otherSegments, polygon);
-      }
-
-      // to remove the segments in pDiffPolygonOther polygons from otherSegments
-    } catch (e) {}
-
-    final segments = <VPolBoundSeg>[
+    final mainSegments = <VPolBoundSeg>[
       ...getBoundarySegments(
         pA,
         pB,
         keepInside: false,
         includeOnBoundary: false,
       ),
-      ...otherSegments,
     ];
-    pDiffPolygons = traceBoundaryRings(segments, operation: 'difference');
+    bool error = false;
+    List<VPolygon> polygonMain = [];
+    try {
+      polygonMain = traceBoundaryRings(mainSegments, operation: 'difference');
+      if (polygonMain.isEmpty) {
+        error = true;
+      }
+      // to remove the segments in pDiffPolygonOther polygons from otherSegments
+    } catch (e) {
+      error = false;
+    }
+
+    final otherSegments = <VPolBoundSeg>[
+      ...getBoundarySegments(pB, pA, keepInside: true, reverse: true),
+    ]; // causing bug for test case
+    print('diff before remove');
+    for (var seg in otherSegments) {
+      seg.printValue();
+    }
+    try {
+      List<VPolygon> pDiffPolygonOther = [];
+      pDiffPolygonOther = traceBoundaryRings(
+        otherSegments,
+        operation: 'difference',
+      );
+      if (error) {
+        for (var polygon in pDiffPolygonOther) {
+          removeSegments(otherSegments, polygon);
+        }
+      }
+
+      // to remove the segments in pDiffPolygonOther polygons from otherSegments
+    } catch (e) {
+      print("error 1");
+    }
+
+    print('diff after remove');
+    for (var seg in otherSegments) {
+      seg.printValue();
+    }
+
+    final segments = <VPolBoundSeg>[...mainSegments, ...otherSegments];
+    if (error) {
+      pDiffPolygons = polygonMain;
+    } else {
+      pDiffPolygons = traceBoundaryRings(segments, operation: 'difference');
+    }
     pDiff = pDiffPolygons.isEmpty ? VPolygon() : pDiffPolygons.first;
   }
 
-  void removeSegments(List<VPolBoundSeg> otherSegments, VPolygon polygon) {}
-
-  bool isPointSame(VPolBoundSeg seg, VPoint point) {}
+  void removeSegments(List<VPolBoundSeg> otherSegments, VPolygon polygon) {
+    List<VPolBoundSeg> newList = [...otherSegments];
+    for (var seg in newList) {
+      if (polygon.containsSegment(seg)) {
+        otherSegments.remove(seg);
+      }
+    }
+  }
 
   List<VPolBoundSeg> getBoundarySegments(
     VPolygon polygon,

@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:veevin_maps_polygon/pol_bound_seg.dart';
 import 'package:veevin_maps_polygon/pol_edge.dart';
 import 'package:veevin_maps_polygon/pol_int_point.dart';
 import 'package:veevin_maps_polygon/pol_point.dart';
@@ -241,5 +242,18 @@ class VPolygon {
       polygon2,
       myPrecision: myPrecision,
     );
+  }
+
+  bool containsSegment(VPolBoundSeg seg) {
+    for (int i = 0; i < points.length; i++) {
+      final polySeg = new VPolBoundSeg(
+        points[i],
+        points[(i + 1) >= points.length ? 0 : i + 1],
+      );
+      if (seg.isSameSeg(polySeg)) {
+        return true;
+      }
+    }
+    return false;
   }
 }
