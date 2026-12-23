@@ -72,43 +72,20 @@ class VPolBinary {
         includeOnBoundary: false,
       ),
     ];
+    /*
     print('seg main');
     for (var seg in mainSegments) {
       seg.printValue();
     }
-    bool error = false;
-
-    List<VPolygon> polygonMain = [];
-    /*
-    try {
-      polygonMain = traceBoundaryRings(mainSegments, operation: 'difference');
-      if (polygonMain.isEmpty) {
-        error = true;
-      }
-    } catch (e) {
-      error = false;
-    }*/
+    */
 
     final insideSegments = <VPolBoundSeg>[
       ...getBoundarySegments(pB, pA, keepInside: true, reverse: true),
     ];
-
+    /*
     print('seg other before');
     for (var seg in insideSegments) {
       seg.printValue();
-    }
-    /*
-    try {
-      //traceBoundaryRings(otherSegments, operation: 'difference');
-      
-      if (error) {
-        for (var polygon in pDiffPolygonOther) {
-          removePolygonSegments(otherSegments, polygon);
-        }
-      }
-      //removeInsideEdgeSegments(otherSegments, pA);
-    } catch (e) {
-      error = error;
     }
     */
 
@@ -121,47 +98,20 @@ class VPolBinary {
         reverse: true,
       ),
     ];
+    /*
     print('seg other after');
     for (var seg in boundSegments) {
       seg.printValue();
     }
+    */
     final segments = <VPolBoundSeg>[...mainSegments, ...insideSegments];
-    /*
-    if (error) {
-      pDiffPolygons = polygonMain;
-    } else {*/
+
     pDiffPolygons = traceBoundaryRings(
       segments,
       boundSegments: boundSegments,
       operation: 'difference',
     );
-    //}
     pDiff = pDiffPolygons.isEmpty ? VPolygon() : pDiffPolygons.first;
-  }
-  /*
-  void removePolygonSegments(
-    List<VPolBoundSeg> otherSegments,
-    VPolygon polygon,
-  ) {
-    List<VPolBoundSeg> newList = [...otherSegments];
-    for (var seg in newList) {
-      if (polygon.containsSegment(seg)) {
-        otherSegments.remove(seg);
-      }
-    }
-  }
-  */
-
-  void removeInsideEdgeSegments(
-    List<VPolBoundSeg> otherSegments,
-    VPolygon polygon,
-  ) {
-    List<VPolBoundSeg> newList = [...otherSegments];
-    for (var seg in newList) {
-      if (polygon.containsSegmentInsideEdge(seg)) {
-        otherSegments.remove(seg);
-      }
-    }
   }
 
   List<VPolBoundSeg> getBoundarySegments(
@@ -262,15 +212,11 @@ class VPolBinary {
     }
     var segments = <VPolBoundSeg>[...segmentsOne, ...boundSegments];
     final usedSegments = List<bool>.filled(segments.length, false);
-    //final boundUsedSegments = List<bool>.filled(boundSegments.length, false);
     final polygons = <VPolygon>[];
     if (segmentsOne.length == 0) {
       return polygons;
     }
-    bool contFlagOne = false;
-    //List<VPolBoundSeg> ringSeg=[];
     for (int i = 0; i < segments.length; i++) {
-      contFlagOne = false;
       if (usedSegments[i]) continue;
 
       final ring = <({double lat, double lng})>[
@@ -290,7 +236,6 @@ class VPolBinary {
           isClosed = true;
           break;
         }
-        //ringSeg.add(VPolBoundSeg(VPoint.initFromLatLng(ring.last.lat,ring.last.lng), segment.end))
         ring.add(segment.end.toLatLngRec());
         currentSegmentIndex = -1;
         for (
@@ -309,28 +254,22 @@ class VPolBinary {
           }
         }
         if (currentSegmentIndex == -1) {
-          //throw StateError('Polygon $operation produced an open boundary.');
           break;
         }
       }
-
       if (!isClosed) {
         bool contFlag = false;
+        int countUnUsed = segments.length;
         for (int i = 0; i < segments.length; i++) {
           if (usedSegments[i] == false) {
-            int count = 0;
+            countUnUsed--;
+            int countSame = 0;
             for (int j = 0; j < boundSegments.length; j++) {
               if (segments[i].isSameSeg(boundSegments[j])) {
-                count++;
+                countSame++;
               }
             }
-
-            for (int j = 0; j < boundSegments.length; j++) {
-              if (segments[currentSegmentIndex].isSameSeg(boundSegments[j])) {
-                count++;
-              }
-            }
-            if (count == 0) {
+            if (countSame == 0) {
               contFlag = true;
               break;
             }
@@ -339,44 +278,15 @@ class VPolBinary {
         if (contFlag) {
           continue;
         }
-        /*for (
-          int boundIndex = 0;
-          boundIndex < boundSegments.length;
-          boundIndex++
-        ) {
-          if (boundUsedSegments[boundIndex]) {
-            if (VPoint.samePoint(
-              boundSegments[boundIndex].start.toLatLngRec(),
-              segments[currentSegmentIndex].end.toLatLngRec(),
-              myPrecision: precision,
-            )) {
-              ring.add(boundSegments[boundIndex].end.toLatLngRec());
-              boundUsedSegments[boundIndex] = true;
-            }
-          }
-          if (VPoint.samePoint(
-            boundSegments[boundIndex].start.toLatLngRec(),
-            segments[currentSegmentIndex].end.toLatLngRec(),
-            myPrecision: precision,
-          )) {}
-        }*/
         print(usedSegments);
-        int count = 0;
-        for (int i = 0; i < usedSegments.length; i++) {
-          if (!usedSegments[i]) {
-            count++;
-          }
-        }
-        if (count == 0) {
+        if (countUnUsed == 0) {
           break;
         }
-        throw StateError('Polygon $operation produced an open boundary.');
       }
       if (ring.length >= 3) {
         polygons.add(_polygonFromRing(ring));
       }
     }
-
     return polygons;
   }
 
