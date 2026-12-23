@@ -72,8 +72,14 @@ class VPolBinary {
         includeOnBoundary: false,
       ),
     ];
+    print('seg main');
+    for (var seg in mainSegments) {
+      seg.printValue();
+    }
     bool error = false;
+
     List<VPolygon> polygonMain = [];
+    /*
     try {
       polygonMain = traceBoundaryRings(mainSegments, operation: 'difference');
       if (polygonMain.isEmpty) {
@@ -81,31 +87,59 @@ class VPolBinary {
       }
     } catch (e) {
       error = false;
-    }
+    }*/
 
-    final otherSegments = <VPolBoundSeg>[
+    final insideSegments = <VPolBoundSeg>[
       ...getBoundarySegments(pB, pA, keepInside: true, reverse: true),
     ];
 
+    print('seg other before');
+    for (var seg in insideSegments) {
+      seg.printValue();
+    }
+    /*
     try {
-      traceBoundaryRings(otherSegments, operation: 'difference');
-      /*
+      //traceBoundaryRings(otherSegments, operation: 'difference');
+      
       if (error) {
         for (var polygon in pDiffPolygonOther) {
           removePolygonSegments(otherSegments, polygon);
         }
-      }*/
-      removeInsideEdgeSegments(otherSegments, pA);
+      }
+      //removeInsideEdgeSegments(otherSegments, pA);
     } catch (e) {
       error = error;
     }
+    */
 
-    final segments = <VPolBoundSeg>[...mainSegments, ...otherSegments];
+    final boundSegments = <VPolBoundSeg>[
+      ...getBoundarySegments(
+        pB,
+        pA,
+        keepInside: true,
+        onlyOnBoundary: true,
+        reverse: true,
+      ),
+    ];
+    print('seg other after');
+    for (var seg in boundSegments) {
+      seg.printValue();
+    }
+    final segments = <VPolBoundSeg>[
+      ...mainSegments,
+      ...insideSegments,
+      ...boundSegments,
+    ];
+    /*
     if (error) {
       pDiffPolygons = polygonMain;
-    } else {
-      pDiffPolygons = traceBoundaryRings(segments, operation: 'difference');
-    }
+    } else {*/
+    pDiffPolygons = traceBoundaryRings(
+      segments,
+      boundSegments: boundSegments,
+      operation: 'difference',
+    );
+    //}
     pDiff = pDiffPolygons.isEmpty ? VPolygon() : pDiffPolygons.first;
   }
   /*
@@ -140,6 +174,7 @@ class VPolBinary {
     required bool keepInside,
     bool reverse = false,
     bool includeOnBoundary = true,
+    bool onlyOnBoundary = false,
   }) {
     final segments = <VPolBoundSeg>[];
     for (final point in polygon.points) {
@@ -190,7 +225,11 @@ class VPolBinary {
         final isInside = other.isPointInsideOrOnEdgePolygonVV(midpoint);
 
         if (keepInside) {
-          if (isInside == -1) {
+          if (onlyOnBoundary) {
+            if (isInside == -1 || isInside == 1) {
+              continue;
+            }
+          } else if (isInside != 1) {
             continue;
           }
         } else {
@@ -218,13 +257,21 @@ class VPolBinary {
   }
 
   List<VPolygon> traceBoundaryRings(
-    List<VPolBoundSeg> segments, {
+    List<VPolBoundSeg> segmentsOne, {
+    List<VPolBoundSeg>? boundSegments = null,
     required String operation,
   }) {
+    if (boundSegments == null) {
+      boundSegments = [];
+    }
+    var segments = <VPolBoundSeg>[...segmentsOne, ...boundSegments];
     final usedSegments = List<bool>.filled(segments.length, false);
+    //final boundUsedSegments = List<bool>.filled(boundSegments.length, false);
     final polygons = <VPolygon>[];
-
+    bool contFlagOne = false;
+    //List<VPolBoundSeg> ringSeg=[];
     for (int i = 0; i < segments.length; i++) {
+      contFlagOne = false;
       if (usedSegments[i]) continue;
 
       final ring = <({double lat, double lng})>[
@@ -244,8 +291,8 @@ class VPolBinary {
           isClosed = true;
           break;
         }
+        //ringSeg.add(VPolBoundSeg(VPoint.initFromLatLng(ring.last.lat,ring.last.lng), segment.end))
         ring.add(segment.end.toLatLngRec());
-
         currentSegmentIndex = -1;
         for (
           int candidateIndex = 0;
@@ -263,11 +310,72 @@ class VPolBinary {
           }
         }
         if (currentSegmentIndex == -1) {
+          contFlagOne = false;
+          for (int i = 0; i < segments.length; i++) {
+            if (usedSegments[i] == false) {
+              int count = 0;
+              for (int j = 0; j < boundSegments.length; j++) {
+                if (segments[i].isSameSeg(boundSegments[j])) {
+                  count++;
+                }
+              }
+              if (count == 0) {
+                contFlagOne = true;
+                break;
+              }
+            }
+          }
+          if (contFlagOne) {
+            break;
+          }
+
           throw StateError('Polygon $operation produced an open boundary.');
         }
       }
+      if (contFlagOne) {
+        continue;
+      }
 
       if (!isClosed) {
+        bool contFlag = false;
+        for (int i = 0; i < segments.length; i++) {
+          if (usedSegments[i] == false) {
+            int count = 0;
+            for (int j = 0; j < boundSegments.length; j++) {
+              if (segments[i].isSameSeg(boundSegments[j])) {
+                count++;
+              }
+            }
+            if (count == 0) {
+              contFlag = true;
+              break;
+            }
+          }
+        }
+        if (contFlag) {
+          continue;
+        }
+        /*for (
+          int boundIndex = 0;
+          boundIndex < boundSegments.length;
+          boundIndex++
+        ) {
+          if (boundUsedSegments[boundIndex]) {
+            if (VPoint.samePoint(
+              boundSegments[boundIndex].start.toLatLngRec(),
+              segments[currentSegmentIndex].end.toLatLngRec(),
+              myPrecision: precision,
+            )) {
+              ring.add(boundSegments[boundIndex].end.toLatLngRec());
+              boundUsedSegments[boundIndex] = true;
+            }
+          }
+          if (VPoint.samePoint(
+            boundSegments[boundIndex].start.toLatLngRec(),
+            segments[currentSegmentIndex].end.toLatLngRec(),
+            myPrecision: precision,
+          )) {}
+        }*/
         throw StateError('Polygon $operation produced an open boundary.');
       }
       if (ring.length >= 3) {

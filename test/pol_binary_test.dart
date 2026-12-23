@@ -1581,4 +1581,24 @@ void main() {
 
     expect(binary.pDiffPolygons.length, equals(2));
   });
+
+  test('polygon difference sharing edge 4 is 2 polygons', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.0, lng: -10.0),
+      (lat: 10.0, lng: -10.0),
+      (lat: 10.0, lng: 20.0),
+      (lat: 0.0, lng: 20.0),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: -10.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: -10.0, lng: 10.0),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonDifference();
+
+    expect(binary.pDiffPolygons.length, equals(2));
+  });
 }
