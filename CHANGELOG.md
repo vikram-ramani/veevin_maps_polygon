@@ -31,3 +31,9 @@ Interface for a function isPointInsideOrOnEdgePolygonVV changes to return int fr
 ## 2.0.1
 
 Bug fix - binary operations of difference and union- when intersection points are same as the edges in, to return edge points. Floating point approximation.
+
+## 2.1.0
+
+Added methods to check equality and convert between VPolBoundSeg and VPolEdge. Added additional methods. 
+
+Bug fixed. Added new tests.
