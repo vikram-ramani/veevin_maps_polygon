@@ -1358,4 +1358,251 @@ void main() {
     expect(unPoly[11].lat, equals(3.0));
     expect(unPoly[11].lng, equals(0.0));
   });
+
+  test('polygon union same', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: 0.0, lng: 10.0),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: 0.0, lng: 10.0),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonUnion();
+    binary.pUnPolygons[0].getPolygonLatLng();
+    var unPoly = binary.pUnPolygons[0].pointsLatLng;
+    print(unPoly);
+
+    expect(unPoly.length, equals(4));
+
+    expect(unPoly[0].lat, equals(0.0));
+    expect(unPoly[0].lng, equals(0.0));
+
+    expect(unPoly[1].lat, equals(10.0));
+    expect(unPoly[1].lng, equals(0.0));
+
+    expect(unPoly[2].lat, equals(10.0));
+    expect(unPoly[2].lng, equals(10.0));
+
+    expect(unPoly[3].lat, equals(0.0));
+    expect(unPoly[3].lng, equals(10.0));
+  });
+
+  test('polygon union sharing edge', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: 0.0, lng: 10.0),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 20.0),
+      (lat: 0.0, lng: 20.0),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonUnion();
+    binary.pUnPolygons[0].getPolygonLatLng();
+    var unPoly = binary.pUnPolygons[0].pointsLatLng;
+    print(unPoly);
+
+    expect(unPoly.length, equals(6));
+
+    expect(unPoly[0].lat, equals(0.0));
+    expect(unPoly[0].lng, equals(0.0));
+
+    expect(unPoly[1].lat, equals(10.0));
+    expect(unPoly[1].lng, equals(0.0));
+
+    expect(unPoly[2].lat, equals(10.0));
+    expect(unPoly[2].lng, equals(10.0));
+
+    expect(unPoly[3].lat, equals(10.0));
+    expect(unPoly[3].lng, equals(20.0));
+
+    expect(unPoly[4].lat, equals(0.0));
+    expect(unPoly[4].lng, equals(20.0));
+
+    expect(unPoly[5].lat, equals(0.0));
+    expect(unPoly[5].lng, equals(10.0));
+  });
+
+  test('polygon union same - 2', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.377551318702906, lng: -100.11824141857844),
+      (lat: 0.46646453278565, lng: -100.11824141857844),
+      (lat: 0.46646453278565, lng: -100.0499040412686),
+      (lat: 0.377551318702906, lng: -100.0499040412686),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: 0.377551318702906, lng: -100.11824141857844),
+      (lat: 0.46646453278565, lng: -100.11824141857844),
+      (lat: 0.46646453278565, lng: -100.0499040412686),
+      (lat: 0.377551318702906, lng: -100.0499040412686),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonUnion();
+    binary.pUnPolygons[0].getPolygonLatLng();
+    var unPoly = binary.pUnPolygons[0].pointsLatLng;
+    print(unPoly);
+
+    expect(unPoly.length, equals(4));
+    expect(
+      unPoly[0],
+      equals((lat: 0.377551318702906, lng: -100.11824141857844)),
+    );
+    expect(
+      unPoly[1],
+      equals((lat: 0.46646453278565, lng: -100.11824141857844)),
+    );
+    expect(unPoly[2], equals((lat: 0.46646453278565, lng: -100.0499040412686)));
+    expect(
+      unPoly[3],
+      equals((lat: 0.377551318702906, lng: -100.0499040412686)),
+    );
+  });
+
+  test(
+    'polygon differnce same - 2 - order of points is different in the output',
+    () {
+      List<({double lat, double lng})> polygonOriginal = [
+        (lat: 0.377551318702906, lng: -100.11824141857844),
+        (lat: 0.46646453278565, lng: -100.11824141857844),
+        (lat: 0.46646453278565, lng: -100.0499040412686),
+        (lat: 0.377551318702906, lng: -100.0499040412686),
+      ];
+      List<({double lat, double lng})> polygonNew = [
+        (lat: 0.377551318702906, lng: -100.11824141857844),
+        (lat: 0.46646453278565, lng: -100.11824141857844),
+        (lat: 0.46646453278565, lng: -100.0499040412686),
+        (lat: 0.377551318702906, lng: -100.0499040412686),
+      ];
+
+      VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+      binary.polygonDifference();
+      /*
+      binary.pDiffPolygons[0].getPolygonLatLng();
+      var dPoly = binary.pDiffPolygons[0].pointsLatLng;
+      print(dPoly);
+      */
+      expect(binary.pDiffPolygons, isEmpty);
+      //binary.pDiffPolygons[0].getPolygonLatLng();
+      //print(binary.pDiffPolygons[0].pointsLatLng);
+    },
+  );
+
+  test('polygon union sharing edge 2', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: 0.0, lng: 10.0),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: 0.0, lng: -10.0),
+      (lat: 10.0, lng: -10.0),
+      (lat: 10.0, lng: 20.0),
+      (lat: 0.0, lng: 20.0),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonUnion();
+    binary.pUnPolygons[0].getPolygonLatLng();
+    var unPoly = binary.pUnPolygons[0].pointsLatLng;
+    print(unPoly);
+
+    expect(unPoly.length, equals(8));
+
+    expect(unPoly[0].lat, equals(10.0));
+    expect(unPoly[0].lng, equals(0.0));
+
+    expect(unPoly[1].lat, equals(10.0));
+    expect(unPoly[1].lng, equals(10.0));
+
+    expect(unPoly[2].lat, equals(10.0));
+    expect(unPoly[2].lng, equals(20.0));
+
+    expect(unPoly[3].lat, equals(0.0));
+    expect(unPoly[3].lng, equals(20.0));
+
+    expect(unPoly[4].lat, equals(0.0));
+    expect(unPoly[4].lng, equals(10.0));
+
+    expect(unPoly[5].lat, equals(0.0));
+    expect(unPoly[5].lng, equals(0.0));
+
+    expect(unPoly[6].lat, equals(0.0));
+    expect(unPoly[6].lng, equals(-10.0));
+
+    expect(unPoly[7].lat, equals(10.0));
+    expect(unPoly[7].lng, equals(-10.0));
+  });
+
+  test('polygon difference sharing edge 3 is empty', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: 0.0, lng: 10.0),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: 0.0, lng: -10.0),
+      (lat: 10.0, lng: -10.0),
+      (lat: 10.0, lng: 20.0),
+      (lat: 0.0, lng: 20.0),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonDifference();
+    expect(binary.pDiffPolygons, isEmpty);
+  });
+
+  test('polygon difference sharing edge 3 is 2 polygons', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.0, lng: -10.0),
+      (lat: 10.0, lng: -10.0),
+      (lat: 10.0, lng: 20.0),
+      (lat: 0.0, lng: 20.0),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: 0.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: 0.0, lng: 10.0),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonDifference();
+
+    expect(binary.pDiffPolygons.length, equals(2));
+  });
+
+  test('polygon difference sharing edge 4 is 2 polygons', () {
+    List<({double lat, double lng})> polygonOriginal = [
+      (lat: 0.0, lng: -10.0),
+      (lat: 10.0, lng: -10.0),
+      (lat: 10.0, lng: 20.0),
+      (lat: 0.0, lng: 20.0),
+    ];
+    List<({double lat, double lng})> polygonNew = [
+      (lat: -10.0, lng: 0.0),
+      (lat: 10.0, lng: 0.0),
+      (lat: 10.0, lng: 10.0),
+      (lat: -10.0, lng: 10.0),
+    ];
+
+    VPolBinary binary = VPolBinary.runInit(polygonOriginal, polygonNew);
+    binary.polygonDifference();
+
+    expect(binary.pDiffPolygons.length, equals(2));
+  });
 }

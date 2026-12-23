@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:veevin_maps_polygon/pol_bound_seg.dart';
 import 'package:veevin_maps_polygon/pol_edge.dart';
 import 'package:veevin_maps_polygon/pol_int_point.dart';
 import 'package:veevin_maps_polygon/pol_point.dart';
@@ -91,7 +92,10 @@ class VPolygon {
     }
   }
 
-  bool isPointInsideOrOnEdgePolygonVV(({double lat, double lng}) point) {
+  // return value ==-1 point is outside the polygon
+  // return value == 0 point in on the polygon edge
+  // return value == 1 point is inside the polygone edge
+  int isPointInsideOrOnEdgePolygonVV(({double lat, double lng}) point) {
     List<({double lat, double lng})> polygon = pointsLatLng;
     int rayInterCounter = 0;
     for (int i = 0; i < polygon.length; i++) {
@@ -118,11 +122,11 @@ class VPolygon {
               // tests passed with latdiff.abs() also
               rayInterCounter++;
             } else if (latDiff.abs() <= precision) {
-              return true;
+              return 0;
             }
           } catch (e) {
             if (point.lat >= min(nextPoint.lat, currentPoint.lat)) {
-              return true;
+              return 0;
             }
           }
         }
@@ -131,10 +135,10 @@ class VPolygon {
     if (rayInterCounter % 2 ==
         1) // Check if the point is on the edge of the polygon
     {
-      return true;
+      return 1;
     }
 
-    return false;
+    return -1;
   }
 
   static int isPointInsidePolygonEdge(
@@ -203,7 +207,8 @@ class VPolygon {
       myPrecision: myPrecision,
     );
     for (var point in polygon1) {
-      if (polygonToCheck.isPointInsideOrOnEdgePolygonVV(point)) {
+      if (polygonToCheck.isPointInsideOrOnEdgePolygonVV(point) == 0 ||
+          polygonToCheck.isPointInsideOrOnEdgePolygonVV(point) == 1) {
         return true;
       }
     }
@@ -237,5 +242,40 @@ class VPolygon {
       polygon2,
       myPrecision: myPrecision,
     );
+  }
+
+  bool containsSegment(VPolBoundSeg seg) {
+    for (int i = 0; i < points.length; i++) {
+      final polySeg = VPolBoundSeg(
+        points[i],
+        points[(i + 1) >= points.length ? 0 : i + 1],
+      );
+      if (seg.isSameSeg(polySeg)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  bool containsSegmentInsideEdge(VPolBoundSeg seg) {
+    for (int i = 0; i < points.length; i++) {
+      var pointStart = points[i];
+      var pointEnd = points[(i + 1) >= points.length ? 0 : i + 1];
+
+      int val1 = isPointInsidePolygonEdge(
+        (lat: seg.start.lat, lng: seg.start.lng),
+        (lat: pointStart.lat, lng: pointStart.lng),
+        (lat: pointEnd.lat, lng: pointEnd.lng),
+      );
+      int val2 = isPointInsidePolygonEdge(
+        (lat: seg.end.lat, lng: seg.end.lng),
+        (lat: pointStart.lat, lng: pointStart.lng),
+        (lat: pointEnd.lat, lng: pointEnd.lng),
+      );
+      if (val1 == 0 && val2 == 0) {
+        return true;
+      }
+    }
+    return false;
   }
 }

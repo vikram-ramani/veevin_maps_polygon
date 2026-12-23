@@ -64,11 +64,53 @@ class VPolBinary {
   //pA -pB
   // get difference polygon
   void polygonDifference() {
-    final segments = <VPolBoundSeg>[
-      ...getBoundarySegments(pA, pB, keepInside: false),
+    final mainSegments = <VPolBoundSeg>[
+      ...getBoundarySegments(
+        pA,
+        pB,
+        keepInside: false,
+        includeOnBoundary: false,
+      ),
+    ];
+    /*
+    print('seg main');
+    for (var seg in mainSegments) {
+      seg.printValue();
+    }
+    */
+
+    final insideSegments = <VPolBoundSeg>[
       ...getBoundarySegments(pB, pA, keepInside: true, reverse: true),
     ];
-    pDiffPolygons = traceBoundaryRings(segments, operation: 'difference');
+    /*
+    print('seg other before');
+    for (var seg in insideSegments) {
+      seg.printValue();
+    }
+    */
+
+    final boundSegments = <VPolBoundSeg>[
+      ...getBoundarySegments(
+        pB,
+        pA,
+        keepInside: true,
+        onlyOnBoundary: true,
+        reverse: true,
+      ),
+    ];
+    /*
+    print('seg other after');
+    for (var seg in boundSegments) {
+      seg.printValue();
+    }
+    */
+    final segments = <VPolBoundSeg>[...mainSegments, ...insideSegments];
+
+    pDiffPolygons = traceBoundaryRings(
+      segments,
+      boundSegments: boundSegments,
+      operation: 'difference',
+    );
     pDiff = pDiffPolygons.isEmpty ? VPolygon() : pDiffPolygons.first;
   }
 
@@ -77,6 +119,8 @@ class VPolBinary {
     VPolygon other, {
     required bool keepInside,
     bool reverse = false,
+    bool includeOnBoundary = true,
+    bool onlyOnBoundary = false,
   }) {
     final segments = <VPolBoundSeg>[];
     for (final point in polygon.points) {
@@ -87,7 +131,15 @@ class VPolBinary {
           <({double lat, double lng})>[
             start,
             for (final intersection in edge.iPoints)
-              if (intersection.isInside)
+              if (intersection.isInside &&
+                  !VPoint.samePoint((
+                    lat: intersection.lat,
+                    lng: intersection.lng,
+                  ), start) &&
+                  !VPoint.samePoint((
+                    lat: intersection.lat,
+                    lng: intersection.lng,
+                  ), end))
                 (lat: intersection.lat, lng: intersection.lng),
             end,
           ]..sort(
@@ -117,7 +169,20 @@ class VPolBinary {
           lng: (segmentStart.lng + segmentEnd.lng) / 2,
         );
         final isInside = other.isPointInsideOrOnEdgePolygonVV(midpoint);
-        if (isInside != keepInside) continue;
+
+        if (keepInside) {
+          if (onlyOnBoundary) {
+            if (isInside == -1 || isInside == 1) {
+              continue;
+            }
+          } else if (isInside != 1) {
+            continue;
+          }
+        } else {
+          if (isInside == 1 || (!includeOnBoundary && isInside == 0)) {
+            continue;
+          }
+        }
 
         segments.add(
           reverse
@@ -138,12 +203,19 @@ class VPolBinary {
   }
 
   List<VPolygon> traceBoundaryRings(
-    List<VPolBoundSeg> segments, {
+    List<VPolBoundSeg> segmentsOne, {
+    List<VPolBoundSeg>? boundSegments = null,
     required String operation,
   }) {
+    if (boundSegments == null) {
+      boundSegments = [];
+    }
+    var segments = <VPolBoundSeg>[...segmentsOne, ...boundSegments];
     final usedSegments = List<bool>.filled(segments.length, false);
     final polygons = <VPolygon>[];
-
+    if (segmentsOne.length == 0) {
+      return polygons;
+    }
     for (int i = 0; i < segments.length; i++) {
       if (usedSegments[i]) continue;
 
@@ -165,7 +237,6 @@ class VPolBinary {
           break;
         }
         ring.add(segment.end.toLatLngRec());
-
         currentSegmentIndex = -1;
         for (
           int candidateIndex = 0;
@@ -183,18 +254,39 @@ class VPolBinary {
           }
         }
         if (currentSegmentIndex == -1) {
-          throw StateError('Polygon $operation produced an open boundary.');
+          break;
         }
       }
-
       if (!isClosed) {
-        throw StateError('Polygon $operation produced an open boundary.');
+        bool contFlag = false;
+        int countUnUsed = segments.length;
+        for (int i = 0; i < segments.length; i++) {
+          if (usedSegments[i] == false) {
+            countUnUsed--;
+            int countSame = 0;
+            for (int j = 0; j < boundSegments.length; j++) {
+              if (segments[i].isSameSeg(boundSegments[j])) {
+                countSame++;
+              }
+            }
+            if (countSame == 0) {
+              contFlag = true;
+              break;
+            }
+          }
+        }
+        if (contFlag) {
+          continue;
+        }
+        print(usedSegments);
+        if (countUnUsed == 0) {
+          break;
+        }
       }
       if (ring.length >= 3) {
         polygons.add(_polygonFromRing(ring));
       }
     }
-
     return polygons;
   }
 
@@ -214,11 +306,55 @@ class VPolBinary {
   // pA + pB
   // Get the union polygon boundaries, including separate rings when disjoint.
   void polygonUnion() {
-    final segments = <VPolBoundSeg>[
+    final segments = _normalizeUnionSegments(<VPolBoundSeg>[
       ...getBoundarySegments(pA, pB, keepInside: false),
       ...getBoundarySegments(pB, pA, keepInside: false),
-    ];
+    ]);
     pUnPolygons = traceBoundaryRings(segments, operation: 'union');
     pUn = pUnPolygons.isEmpty ? VPolygon() : pUnPolygons.first;
+  }
+
+  List<VPolBoundSeg> _normalizeUnionSegments(List<VPolBoundSeg> segments) {
+    final normalized = <VPolBoundSeg>[];
+    for (final segment in segments) {
+      var oppositeIndex = -1;
+      for (int i = 0; i < normalized.length; i++) {
+        if (VPoint.samePoint(
+              normalized[i].start.toLatLngRec(),
+              segment.end.toLatLngRec(),
+              myPrecision: precision,
+            ) &&
+            VPoint.samePoint(
+              normalized[i].end.toLatLngRec(),
+              segment.start.toLatLngRec(),
+              myPrecision: precision,
+            )) {
+          oppositeIndex = i;
+          break;
+        }
+      }
+      if (oppositeIndex != -1) {
+        normalized.removeAt(oppositeIndex);
+        continue;
+      }
+
+      final duplicate = normalized.any(
+        (candidate) =>
+            VPoint.samePoint(
+              candidate.start.toLatLngRec(),
+              segment.start.toLatLngRec(),
+              myPrecision: precision,
+            ) &&
+            VPoint.samePoint(
+              candidate.end.toLatLngRec(),
+              segment.end.toLatLngRec(),
+              myPrecision: precision,
+            ),
+      );
+      if (!duplicate) {
+        normalized.add(segment);
+      }
+    }
+    return normalized;
   }
 }

@@ -6,7 +6,7 @@ class VCompare {
   }
 
   VCompare.withPrecision(double myPrecision) {
-    this.precision = myPrecision;
+    precision = myPrecision;
   }
 
   // 0 - both are equal

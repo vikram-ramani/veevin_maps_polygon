@@ -137,8 +137,8 @@ void main() {
     ({double lat, double lng}) point = (lat: 15.0, lng: 0.0);
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygon);
-    bool inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
-    expect(inside, equals(false));
+    int inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
+    expect(inside, equals(-1));
   });
 
   test('outside point outside polygon clockwise', () {
@@ -151,8 +151,8 @@ void main() {
     ({double lat, double lng}) point = (lat: 15.0, lng: 0.0);
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygon);
-    bool inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
-    expect(inside, equals(false));
+    int inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
+    expect(inside, equals(-1));
   });
 
   test(' point on edge polygon counter clockwise', () {
@@ -165,8 +165,8 @@ void main() {
     ({double lat, double lng}) point = (lat: 0.0, lng: 0.0);
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygon);
-    bool inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
-    expect(inside, equals(true));
+    int inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
+    expect(inside, equals(0));
   });
 
   // polygon can be in any order not  counter clockwise order to work
@@ -180,8 +180,8 @@ void main() {
     ({double lat, double lng}) point = (lat: 5.0, lng: 5.0);
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygon);
-    bool inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
-    expect(inside, equals(true));
+    int inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
+    expect(inside, equals(1));
   });
 
   test(' point on edge polygon counter clockwise 2', () {
@@ -194,8 +194,8 @@ void main() {
     ({double lat, double lng}) point = (lat: 5.0, lng: 0.0);
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygon);
-    bool inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
-    expect(inside, equals(true));
+    int inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
+    expect(inside, equals(0));
   });
 
   test(' point inside polygon counter clockwise 2', () {
@@ -208,8 +208,8 @@ void main() {
     ({double lat, double lng}) point = (lat: 5.0, lng: 5.0);
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygon);
-    bool inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
-    expect(inside, equals(true));
+    int inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
+    expect(inside, equals(1));
   });
 
   test(' point inside polygon clockwise (repeat)', () {
@@ -222,8 +222,8 @@ void main() {
     ({double lat, double lng}) point = (lat: 5.0, lng: 5.0);
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygon);
-    bool inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
-    expect(inside, equals(true));
+    int inside = vPolygon.isPointInsideOrOnEdgePolygonVV(point);
+    expect(inside, equals(1));
   });
 
   test('corner point 1 - inside polygon vv', () {
@@ -238,12 +238,12 @@ void main() {
     ];
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygonOriginal);
-    bool result1 = vPolygon.isPointInsideOrOnEdgePolygonVV(point1);
-    bool result2 = vPolygon.isPointInsideOrOnEdgePolygonVV(point2);
-    bool result3 = vPolygon.isPointInsideOrOnEdgePolygonVV(point3);
-    expect(result1, true);
-    expect(result2, true);
-    expect(result3, false); //test failed
+    int result1 = vPolygon.isPointInsideOrOnEdgePolygonVV(point1);
+    int result2 = vPolygon.isPointInsideOrOnEdgePolygonVV(point2);
+    int result3 = vPolygon.isPointInsideOrOnEdgePolygonVV(point3);
+    expect(result1, 0);
+    expect(result2, 0);
+    expect(result3, -1); //test failed
   });
 
   test('corner point 2- inside polygon vv', () {
@@ -257,10 +257,10 @@ void main() {
     ];
     VPolygon vPolygon = VPolygon();
     vPolygon.loadPolygon(polygonOriginal);
-    bool result1 = vPolygon.isPointInsideOrOnEdgePolygonVV(point1);
-    bool result2 = vPolygon.isPointInsideOrOnEdgePolygonVV(point2);
-    expect(result1, true);
-    expect(result2, false);
+    int result1 = vPolygon.isPointInsideOrOnEdgePolygonVV(point1);
+    int result2 = vPolygon.isPointInsideOrOnEdgePolygonVV(point2);
+    expect(result1, 0);
+    expect(result2, -1);
   });
 
   test('do polygons intersect within bounds - 1', () {
@@ -450,5 +450,15 @@ void main() {
     var result = VPolygon.doPolygonsIntersectExact(polygonOriginal, polygonNew);
     print(result);
     expect(false, result);
+  });
+
+  test('polygon from latlngrec', () {
+    VPolygon polygon = new VPolygon.fromLatLngRecLoad([
+      (lat: -10.0, lng: 0.0),
+      (lat: -5.0, lng: 10.0),
+      (lat: 5.0, lng: 10.0),
+      (lat: -5.0, lng: 0.0),
+    ]);
+    expect(polygon.points.length, 4);
   });
 }
