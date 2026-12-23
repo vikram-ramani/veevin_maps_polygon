@@ -64,6 +64,23 @@ class VPolBinary {
   //pA -pB
   // get difference polygon
   void polygonDifference() {
+    final otherSegments = <VPolBoundSeg>[
+      ...getBoundarySegments(pB, pA, keepInside: true, reverse: true),
+    ];
+
+    List<VPolygon> pDiffPolygonOther = [];
+    try {
+      pDiffPolygonOther = traceBoundaryRings(
+        otherSegments,
+        operation: 'difference',
+      );
+      for (var polygon in pDiffPolygonOther) {
+        removeSegments(otherSegments, polygon);
+      }
+
+      // to remove the segments in pDiffPolygonOther polygons from otherSegments
+    } catch (e) {}
+
     final segments = <VPolBoundSeg>[
       ...getBoundarySegments(
         pA,
@@ -71,11 +88,15 @@ class VPolBinary {
         keepInside: false,
         includeOnBoundary: false,
       ),
-      ...getBoundarySegments(pB, pA, keepInside: true, reverse: true),
+      ...otherSegments,
     ];
     pDiffPolygons = traceBoundaryRings(segments, operation: 'difference');
     pDiff = pDiffPolygons.isEmpty ? VPolygon() : pDiffPolygons.first;
   }
+
+  void removeSegments(List<VPolBoundSeg> otherSegments, VPolygon polygon) {}
+
+  bool isPointSame(VPolBoundSeg seg, VPoint point) {}
 
   List<VPolBoundSeg> getBoundarySegments(
     VPolygon polygon,
@@ -134,7 +155,6 @@ class VPolBinary {
 
         if (keepInside) {
           if (isInside == -1) {
-            // !=1
             continue;
           }
         } else {
@@ -165,14 +185,6 @@ class VPolBinary {
     List<VPolBoundSeg> segments, {
     required String operation,
   }) {
-    for (int i = 0; i < segments.length; i++) {
-      print(
-        'start lat :${segments[i].start.lat}, start lng: ${segments[i].start.lng}\n',
-      );
-      print(
-        'end lat :${segments[i].end.lat}, end lng: ${segments[i].end.lng}\n\n',
-      );
-    }
     final usedSegments = List<bool>.filled(segments.length, false);
     final polygons = <VPolygon>[];
 
