@@ -21,7 +21,7 @@ class VPolBoundSeg {
     setPrecision(myPrecision);
   }
 
-  setPrecision(double myPrecision) {
+  void setPrecision(double myPrecision) {
     precision = myPrecision;
   }
 
@@ -46,7 +46,7 @@ class VPolBoundSeg {
   }
 
   void printValue() {
-    print('start lat:${start.lat}, lng:${start.lng}');
-    print('end lat:${end.lat} lng:${end.lng}');
+    //print('start lat:${start.lat}, lng:${start.lng}');
+    //print('end lat:${end.lat} lng:${end.lng}');
   }
 }

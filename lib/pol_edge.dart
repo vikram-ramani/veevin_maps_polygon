@@ -7,12 +7,12 @@ class VPolEdge {
   double precision = 0.000000001;
   late VPolPoint start, end;
   List<VPolIntPoint> iPoints = [];
-  VPolEdge({myPrecision = 0.000000001}) {}
+  VPolEdge({myPrecision = 0.000000001});
   VPolEdge.fromPoints(this.start, this.end, {myPrecision = 0.000000001}) {
     setPrecision(myPrecision);
   }
 
-  setPrecision(double myPrecision) {
+  void setPrecision(double myPrecision) {
     precision = myPrecision;
   }
 

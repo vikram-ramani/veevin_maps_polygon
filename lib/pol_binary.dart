@@ -88,10 +88,7 @@ class VPolBinary {
     ];
 
     try {
-      List<VPolygon> pDiffPolygonOther = traceBoundaryRings(
-        otherSegments,
-        operation: 'difference',
-      );
+      traceBoundaryRings(otherSegments, operation: 'difference');
       /*
       if (error) {
         for (var polygon in pDiffPolygonOther) {
