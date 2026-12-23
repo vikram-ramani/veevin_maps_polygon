@@ -210,84 +210,104 @@ class VPolBinary {
     if (boundSegments == null) {
       boundSegments = [];
     }
-    var segments = <VPolBoundSeg>[...segmentsOne, ...boundSegments];
-    final usedSegments = List<bool>.filled(segments.length, false);
     final polygons = <VPolygon>[];
     if (segmentsOne.length == 0) {
       return polygons;
     }
-    for (int i = 0; i < segments.length; i++) {
-      if (usedSegments[i]) continue;
+    List<List<VPolBoundSeg>> allSegmentList = getMaxLists(segmentsOne);
 
-      final ring = <({double lat, double lng})>[
-        segments[i].start.toLatLngRec(),
-      ];
-      var currentSegmentIndex = i;
-      var isClosed = false;
-
-      while (!usedSegments[currentSegmentIndex]) {
-        final segment = segments[currentSegmentIndex];
-        usedSegments[currentSegmentIndex] = true;
-        if (VPoint.samePoint(
-          segment.end.toLatLngRec(),
-          ring.first,
-          myPrecision: precision,
-        )) {
-          isClosed = true;
-          break;
-        }
-        ring.add(segment.end.toLatLngRec());
-        currentSegmentIndex = -1;
-        for (
-          int candidateIndex = 0;
-          candidateIndex < segments.length;
-          candidateIndex++
-        ) {
-          if (!usedSegments[candidateIndex] &&
-              VPoint.samePoint(
-                segments[candidateIndex].start.toLatLngRec(),
-                segment.end.toLatLngRec(),
-                myPrecision: precision,
-              )) {
-            currentSegmentIndex = candidateIndex;
-            break;
-          }
-        }
-        if (currentSegmentIndex == -1) {
-          break;
-        }
-      }
-      if (!isClosed) {
-        bool contFlag = false;
-        int countUnUsed = segments.length;
-        for (int i = 0; i < segments.length; i++) {
-          if (usedSegments[i] == false) {
-            countUnUsed--;
-            int countSame = 0;
-            for (int j = 0; j < boundSegments.length; j++) {
-              if (segments[i].isSameSeg(boundSegments[j])) {
-                countSame++;
-              }
-            }
-            if (countSame == 0) {
-              contFlag = true;
-              break;
-            }
-          }
-        }
-        if (contFlag) {
-          continue;
-        }
-        print(usedSegments);
-        if (countUnUsed == 0) {
-          break;
-        }
-      }
-      if (ring.length >= 3) {
-        polygons.add(_polygonFromRing(ring));
+    for (var segList in allSegmentList) {
+      if (segList.last.end.isSame(segList.first.start)) {
+        polygons.add(getPolygonFromSegs(segList));
+      } else {
+        var newPolySegList = getPolygonsFromList(segList, boundSegments);
+        polygons.add(getPolygonFromSegs(newPolySegList));
       }
     }
     return polygons;
+  }
+
+  VPolygon getPolygonFromSegs(List<VPolBoundSeg> segments) {
+    List<({double lat, double lng})> points = [];
+    for (var seg in segments) {
+      points.add(seg.start.toLatLngRec());
+    }
+    return VPolygon.fromLatLngRec(points);
+  }
+
+  List<VPolBoundSeg> getPolygonsFromList(
+    List<VPolBoundSeg> segmentList,
+    List<VPolBoundSeg> boundSegments,
+  ) {
+    final usedBoundSegments = List<bool>.filled(boundSegments.length, false);
+    for (int j = 0; j < boundSegments.length; j++) {
+      if (usedBoundSegments[j]) continue;
+      for (int i = 0; i < boundSegments.length; i++) {
+        if (!usedBoundSegments[i]) {
+          if (segmentList.last.end.isSame(boundSegments[i].start)) {
+            segmentList.add(boundSegments[i]);
+            usedBoundSegments[i] = true;
+          }
+        }
+      }
+      List<VPolBoundSeg> listPre = [];
+      List<VPolBoundSeg> segListNew = <VPolBoundSeg>[...segmentList];
+      for (int i = boundSegments.length - 1; i >= 0; i--) {
+        if (!usedBoundSegments[i]) {
+          if (segListNew.first.start.isSame(boundSegments[i].end)) {
+            segListNew.insert(0, boundSegments[i]);
+            listPre.insert(0, boundSegments[i]);
+            usedBoundSegments[i] = true;
+          }
+        }
+      }
+      segmentList = <VPolBoundSeg>[...segmentList, ...listPre];
+    }
+    return segmentList;
+  }
+
+  List<List<VPolBoundSeg>> getMaxLists(List<VPolBoundSeg> segments) {
+    final usedSegments = List<bool>.filled(segments.length, false);
+    List<List<VPolBoundSeg>> allSegmentList = [];
+    for (int i = 0; i < segments.length; i++) {
+      List<VPolBoundSeg> segmentList = [];
+      if (usedSegments[i]) continue;
+      segmentList.add(segments[i]);
+      usedSegments[i] = true;
+      for (int j = 0; j < segments.length; j++) {
+        if (!usedSegments[j]) {
+          if (segmentList.last.end.isSame(segments[j].start)) {
+            segmentList.add(segments[j]);
+            usedSegments[j] = true;
+          }
+        }
+      }
+      List<VPolBoundSeg> listPre = List.empty(growable: true);
+      List<VPolBoundSeg> segListNew = <VPolBoundSeg>[...segmentList];
+      for (int j = segments.length - 1; j >= 0; j--) {
+        if (!usedSegments[j]) {
+          if (segListNew.first.start.isSame(segments[j].end)) {
+            if (listPre.isEmpty) {
+              listPre.add(segments[j]);
+            } else {
+              listPre.insert(0, segments[j]);
+            }
+            segListNew.insert(0, segments[j]);
+            usedSegments[j] = true;
+          }
+        }
+      }
+
+      segmentList = <VPolBoundSeg>[...segmentList, ...listPre];
+      print(usedSegments);
+      print('longlist');
+      for (int i = 0; i < segmentList.length; i++) {
+        segmentList[i].printValue();
+      }
+      allSegmentList.add(segmentList);
+      print('longlistend');
+    }
+    return allSegmentList;
   }
 
   VPolygon _polygonFromRing(List<({double lat, double lng})> ring) {

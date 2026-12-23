@@ -21,6 +21,8 @@ class VPolygon {
   }) {
     setPrecision(myPrecision);
     pointsLatLng = pointsLatLngNew;
+    bool isClockwise = !checkAntiClockwise();
+    latLngToPoints(isClockwise);
   }
 
   VPolygon.fromLatLngRecLoad(
