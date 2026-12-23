@@ -133,7 +133,7 @@ class VPolBinary {
         final isInside = other.isPointInsideOrOnEdgePolygonVV(midpoint);
 
         if (keepInside) {
-          if (isInside == -1) {
+          if (isInside != 1) {
             continue;
           }
         } else {
@@ -164,6 +164,14 @@ class VPolBinary {
     List<VPolBoundSeg> segments, {
     required String operation,
   }) {
+    for (int i = 0; i < segments.length; i++) {
+      print(
+        'start lat :${segments[i].start.lat}, start lng: ${segments[i].start.lng}\n',
+      );
+      print(
+        'end lat :${segments[i].end.lat}, end lng: ${segments[i].end.lng}\n\n',
+      );
+    }
     final usedSegments = List<bool>.filled(segments.length, false);
     final polygons = <VPolygon>[];
 
