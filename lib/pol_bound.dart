@@ -206,8 +206,25 @@ class VPolBound {
     List<List<VPolBoundSeg>> insidePaths,
     List<List<VPolBoundSeg>> boundaryPaths,
   ) {
-    List<bool> usedOutside = List<bool>.filled(pathsOutside.length, false);
-    List<bool> usedInside = List<bool>.filled(pathsInside.length, false);
+    List<bool> usedCurrent = List<bool>.filled(currentPaths.length, false);
+    List<bool> usedInside = List<bool>.filled(insidePaths.length, false);
     List<List<VPolBoundSeg>> prevJoinedPaths = List.empty(growable: true);
+    if (insidePaths.isEmpty && currentPaths.isEmpty) {
+      return (
+        polygons: polygons,
+        currentPaths: List.empty(),
+        unUsedInside: List.empty(),
+        unUsedBoundary: boundaryPaths,
+      );
+    }
+    List<List<VPolBoundSeg>> currentPaths1 = List.empty(growable: true);
+    for (var path in currentPaths) {
+      if (path.last.end.isSame(path.first.start)) {
+        VPolygon polygon = VPolygon.getPolFromBoundSegList(currentPaths);
+        polygons.add(polygon);
+      } else {
+        currentPaths1.add(path);
+      }
+    }
   }
 }

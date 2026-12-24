@@ -25,6 +25,18 @@ class VPolygon {
     latLngToPoints(isClockwise);
   }
 
+  VPolygon.getPolFromBoundSegList(
+    List<VPolBoundSeg> segs, {
+    double myPrecision = 0.000000001,
+  }) {
+    setPrecision(myPrecision);
+    for (var seg in segs) {
+      pointsLatLng.add((lat: seg.start.lat, lng: seg.start.lng));
+    }
+    bool isClockwise = !checkAntiClockwise();
+    latLngToPoints(isClockwise);
+  }
+
   VPolygon.fromLatLngRecLoad(
     List<({double lat, double lng})> pointsLatLngNew, {
     double myPrecision = 0.000000001,
