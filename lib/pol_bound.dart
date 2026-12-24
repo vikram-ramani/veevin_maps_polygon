@@ -1,3 +1,4 @@
+import 'package:flutter/physics.dart';
 import 'package:veevin_maps_polygon/point.dart';
 import 'package:veevin_maps_polygon/pol_bound_seg.dart';
 import 'package:veevin_maps_polygon/polygon.dart';
@@ -134,9 +135,19 @@ class VPolBound {
   }
 
   List<VPolygon> getPolygonFromBoundaryPaths(
-    List<List<VPolBoundSeg>> pathsInsideOutside,
-    List<List<VPolBoundSeg>> pathsInsideBoundary,
-  ) {}
+    List<List<VPolBoundSeg>> outsidePaths,
+    List<List<VPolBoundSeg>> insidePaths,
+    List<List<VPolBoundSeg>> boundaryPaths,
+  ) {
+    var firstJoin = joinBoundaryInOutPaths(outsidePaths, insidePaths);
+    var secondJoin = joinInsideBoundPaths(
+      List.empty(growable: true),
+      firstJoin.currentPaths,
+      firstJoin.unUsedInside,
+      boundaryPaths,
+    );
+    return secondJoin.polygons;
+  }
 
   ({
     List<List<VPolBoundSeg>> currentPaths,
@@ -206,9 +217,6 @@ class VPolBound {
     List<List<VPolBoundSeg>> insidePaths,
     List<List<VPolBoundSeg>> boundaryPaths,
   ) {
-    List<bool> usedCurrent = List<bool>.filled(currentPaths.length, false);
-    List<bool> usedInside = List<bool>.filled(insidePaths.length, false);
-    List<List<VPolBoundSeg>> prevJoinedPaths = List.empty(growable: true);
     if (insidePaths.isEmpty && currentPaths.isEmpty) {
       return (
         polygons: polygons,
@@ -217,14 +225,68 @@ class VPolBound {
         unUsedBoundary: boundaryPaths,
       );
     }
+    var polyPath1 = getPolygonsFromPath(currentPaths);
+    currentPaths = polyPath1.currentPaths;
+    polygons.addAll(polyPath1.polygons);
+    if (insidePaths.isEmpty && currentPaths.isEmpty) {
+      return (
+        polygons: polygons,
+        currentPaths: List.empty(),
+        unUsedInside: List.empty(),
+        unUsedBoundary: boundaryPaths,
+      );
+    }
+    var firstJoin = joinBoundaryInOutPaths(currentPaths, boundaryPaths);
+
+    currentPaths = firstJoin.currentPaths;
+    boundaryPaths = firstJoin.unUsedInside;
+
+    polyPath1 = getPolygonsFromPath(currentPaths);
+    polygons.addAll(polyPath1.polygons);
+    if (insidePaths.isEmpty && currentPaths.isEmpty) {
+      return (
+        polygons: polygons,
+        currentPaths: List.empty(),
+        unUsedInside: List.empty(),
+        unUsedBoundary: boundaryPaths,
+      );
+    }
+
+    var secondJoin = joinBoundaryInOutPaths(currentPaths, insidePaths);
+    currentPaths = secondJoin.currentPaths;
+    insidePaths = secondJoin.unUsedInside;
+
+    polyPath1 = getPolygonsFromPath(currentPaths);
+    polygons.addAll(polyPath1.polygons);
+    if (insidePaths.isEmpty && currentPaths.isEmpty) {
+      return (
+        polygons: polygons,
+        currentPaths: List.empty(),
+        unUsedInside: List.empty(),
+        unUsedBoundary: boundaryPaths,
+      );
+    }
+
+    return joinInsideBoundPaths(
+      polygons,
+      currentPaths,
+      insidePaths,
+      boundaryPaths,
+    );
+  }
+
+  ({List<VPolygon> polygons, List<List<VPolBoundSeg>> currentPaths})
+  getPolygonsFromPath(List<List<VPolBoundSeg>> currentPaths) {
+    List<VPolygon> polygons = List.empty(growable: true);
     List<List<VPolBoundSeg>> currentPaths1 = List.empty(growable: true);
     for (var path in currentPaths) {
       if (path.last.end.isSame(path.first.start)) {
-        VPolygon polygon = VPolygon.getPolFromBoundSegList(currentPaths);
+        VPolygon polygon = VPolygon.getPolFromBoundSegList(path);
         polygons.add(polygon);
       } else {
         currentPaths1.add(path);
       }
     }
+    return (polygons: polygons, currentPaths: currentPaths1);
   }
 }
