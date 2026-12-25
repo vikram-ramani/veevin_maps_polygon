@@ -1,10 +1,121 @@
-import 'package:flutter/physics.dart';
 import 'package:veevin_maps_polygon/point.dart';
+import 'package:veevin_maps_polygon/pol_binary.dart';
 import 'package:veevin_maps_polygon/pol_bound_seg.dart';
 import 'package:veevin_maps_polygon/polygon.dart';
 
-class VPolBound {
+class VPolBinaryBoundV extends VPolBinary {
   double precision = 0.000000001;
+  //pA -pB
+  // get difference polygon
+  void polygonDifference() {
+    final outsidePaths = <List<VPolBoundSeg>>[
+      ...getBoundaryPaths(pA, pB, keepInside: false, includeOnBoundary: false),
+    ];
+    /*
+    print('seg main');
+    for (var seg in mainSegments) {
+      seg.printValue();
+    }
+    */
+
+    final insidePaths = <List<VPolBoundSeg>>[
+      ...getBoundaryPaths(pB, pA, keepInside: true, reverse: true),
+    ];
+    /*
+    print('seg other before');
+    for (var seg in insideSegments) {
+      seg.printValue();
+    }
+    */
+
+    final boundPaths = <List<VPolBoundSeg>>[
+      ...getBoundaryPaths(
+        pB,
+        pA,
+        keepInside: true,
+        onlyOnBoundary: true,
+        reverse: true,
+      ),
+    ];
+    /*
+    print('seg other after');
+    for (var seg in boundSegments) {
+      seg.printValue();
+    }
+    */
+    //final segments = <VPolBoundSeg>[...mainSegments, ...insideSegments];
+
+    pDiffPolygons = getPolygonsFromBoundaryPaths(
+      outsidePaths,
+      insidePaths,
+      boundPaths,
+    );
+    pDiff = pDiffPolygons.isEmpty ? VPolygon() : pDiffPolygons.first;
+  }
+
+  // pA + pB
+  // Get the union polygon boundaries, including separate rings when disjoint.
+  void polygonUnion() {
+    final pathsA = <List<VPolBoundSeg>>[
+      ...getBoundaryPaths(pA, pB, keepInside: false),
+    ];
+
+    final pathsB = <List<VPolBoundSeg>>[
+      ...getBoundaryPaths(pB, pA, keepInside: false),
+    ];
+    pUnPolygons = getPolygonsFromBoundaryPaths(
+      pathsA,
+      pathsB,
+      List.empty(growable: true),
+    );
+    pUn = pUnPolygons.isEmpty ? VPolygon() : pUnPolygons.first;
+  }
+
+  /*
+  List<VPolBoundSeg> _normalizeUnionSegments(List<VPolBoundSeg> segments) {
+    final normalized = <VPolBoundSeg>[];
+    for (final segment in segments) {
+      var oppositeIndex = -1;
+      for (int i = 0; i < normalized.length; i++) {
+        if (VPoint.samePoint(
+              normalized[i].start.toLatLngRec(),
+              segment.end.toLatLngRec(),
+              myPrecision: precision,
+            ) &&
+            VPoint.samePoint(
+              normalized[i].end.toLatLngRec(),
+              segment.start.toLatLngRec(),
+              myPrecision: precision,
+            )) {
+          oppositeIndex = i;
+          break;
+        }
+      }
+      if (oppositeIndex != -1) {
+        normalized.removeAt(oppositeIndex);
+        continue;
+      }
+
+      final duplicate = normalized.any(
+        (candidate) =>
+            VPoint.samePoint(
+              candidate.start.toLatLngRec(),
+              segment.start.toLatLngRec(),
+              myPrecision: precision,
+            ) &&
+            VPoint.samePoint(
+              candidate.end.toLatLngRec(),
+              segment.end.toLatLngRec(),
+              myPrecision: precision,
+            ),
+      );
+      if (!duplicate) {
+        normalized.add(segment);
+      }
+    }
+    return normalized;
+  }
+*/
   List<List<VPolBoundSeg>> getBoundaryPaths(
     VPolygon polygon,
     VPolygon other, {
@@ -134,7 +245,7 @@ class VPolBound {
     return (pathIndex: -1, addToEnd: true);
   }
 
-  List<VPolygon> getPolygonFromBoundaryPaths(
+  List<VPolygon> getPolygonsFromBoundaryPaths(
     List<List<VPolBoundSeg>> outsidePaths,
     List<List<VPolBoundSeg>> insidePaths,
     List<List<VPolBoundSeg>> boundaryPaths,
